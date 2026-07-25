@@ -1,0 +1,10 @@
+[project]
+name = "rpclat"
+version = "0.1.0"
+description = "JSON-RPC latency and block-freshness probe"
+authors = [{ name = "Evan Ellis" }]
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.scripts]
+rpclat = "rpclat.__main__:run"
