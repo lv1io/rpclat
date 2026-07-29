@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import statistics
 import time
 import urllib.error
@@ -153,3 +154,34 @@ def block_lag(summaries: dict[str, dict[str, object]]) -> dict[str, int | None]:
         name: (best - head) if isinstance(head, int) else None
         for name, head in heads.items()
     }
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS samples (
+    endpoint TEXT NOT NULL,
+    latency_ms REAL NOT NULL,
+    block INTEGER,
+    recorded_at TEXT NOT NULL
+)
+"""
+
+
+def open_store(path: Path) -> sqlite3.Connection:
+    """Open or create the sample history database."""
+    connection = sqlite3.connect(path)
+    connection.execute(SCHEMA)
+    connection.commit()
+    return connection
+
+
+def store_samples(
+    connection: sqlite3.Connection,
+    samples: Sequence[Sample],
+    recorded_at: str,
+) -> None:
+    """Append samples to the history table."""
+    connection.executemany(
+        "INSERT INTO samples (endpoint, latency_ms, block, recorded_at) VALUES (?, ?, ?, ?)",
+        [(s.endpoint, s.latency_ms, s.block, recorded_at) for s in samples],
+    )
+    connection.commit()
